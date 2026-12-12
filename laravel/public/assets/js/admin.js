@@ -35,6 +35,7 @@ const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 const productsTableBody = document.getElementById('products-table-body');
 const ordersTableBody = document.getElementById('orders-table-body');
+let orderStatuses = [];
 const statRevenue = document.getElementById('stat-revenue');
 const statOrders = document.getElementById('stat-orders');
 const statLowStock = document.getElementById('stat-low-stock');
@@ -250,13 +251,19 @@ function renderOrders(orders) {
 
   ordersTableBody.innerHTML = orders.map((order) => {
     const items = order.items.map((item) => `${item.quantity} × ${escapeHtml(item.productName)}`).join('<br />');
+    const isCancelled = order.status === 'cancelled';
+    const statusOptions = orderStatuses.map((status) => `
+      <option value="${status}" ${status === order.status ? 'selected' : ''}>${status.charAt(0).toUpperCase() + status.slice(1)}</option>
+    `).join('');
     return `
       <tr>
-        <td class="cell-order" data-label="Order">#${order.id}</td>
-        <td data-label="Customer"><span class="order-customer">${escapeHtml(order.customerName)}<br /><span class="admin-muted">${escapeHtml(order.customerEmail)}</span></span></td>
+        <td class="cell-order" data-label="Order">#${escapeHtml(order.orderNumber)}</td>
+        <td data-label="Customer"><span class="order-customer">${escapeHtml(order.customerName)}<br /><span class="admin-muted">${escapeHtml(order.customerEmail)} · ${escapeHtml(order.phone)}</span><br /><span class="admin-muted">${escapeHtml(order.address)}, ${escapeHtml(order.city)}</span></span></td>
         <td data-label="Items">${items}</td>
         <td data-label="Total">${formatCurrency(order.totalAmount)}</td>
-        <td data-label="Status"><span class="badge badge-outline">${escapeHtml(order.status)}</span></td>
+        <td data-label="Status">${isCancelled
+          ? '<span class="badge badge-destructive">Cancelled</span>'
+          : `<select class="order-status-select" data-id="${order.id}" aria-label="Order status" style="width:auto; padding:0.35rem 0.6rem; font-size:0.85rem;">${statusOptions}</select>`}</td>
         <td data-label="Date">${new Date(order.createdAt).toLocaleDateString()}</td>
       </tr>
     `;
@@ -288,13 +295,14 @@ function renderStats(stats) {
 }
 
 async function loadProducts() {
-  const data = await api.get('/products');
+  const data = await api.get('/admin/products');
   renderProducts(data.products);
   return data.products;
 }
 
 async function loadOrders() {
   const data = await api.get('/admin/orders');
+  orderStatuses = data.statuses || [];
   renderOrders(data.orders);
 }
 
@@ -374,6 +382,30 @@ productsTableBody.addEventListener('click', async (event) => {
     } catch (err) {
       showAlert(err instanceof ApiError ? err.message : 'Unable to delete this product.');
     }
+  }
+});
+
+ordersTableBody.addEventListener('change', async (event) => {
+  const select = event.target.closest('select.order-status-select');
+  if (!select) return;
+
+  const { id } = select.dataset;
+  const status = select.value;
+
+  if (status === 'cancelled' && !window.confirm('Cancel this order? Its items go back into stock and it cannot be reopened.')) {
+    await loadOrders();
+    return;
+  }
+
+  select.disabled = true;
+  clearAlert();
+  try {
+    await api.put(`/admin/orders/${id}`, { status });
+    showAlert('Order status updated.', 'success');
+    await Promise.all([loadOrders(), loadStats(), loadProducts()]);
+  } catch (err) {
+    showAlert(err instanceof ApiError ? err.message : 'Unable to update this order.');
+    await loadOrders();
   }
 });
 

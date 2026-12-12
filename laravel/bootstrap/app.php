@@ -13,6 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // The login page sends people back to ?redirect= after signing in.
+        $middleware->alias(['admin' => \App\Http\Middleware\EnsureUserIsAdmin::class]);
         $middleware->redirectGuestsTo(fn (Request $request) => route('login', ['redirect' => $request->getRequestUri()]));
     })
     ->withExceptions(function (Exceptions $exceptions): void {

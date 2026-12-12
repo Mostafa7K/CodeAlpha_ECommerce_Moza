@@ -84,8 +84,14 @@ async function request(path, options = {}) {
 }
 
 async function upload(path, formData, method = 'POST') {
+  // PHP only parses multipart bodies on POST, so other verbs are sent as POST
+  // with Laravel's _method field.
+  if (method !== 'POST') {
+    formData.append('_method', method);
+  }
+
   const response = await safeFetch(`${API_BASE_URL}${path}`, {
-    method,
+    method: 'POST',
     headers: csrfHeaders(),
     credentials: 'include',
     body: formData

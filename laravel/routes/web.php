@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\OrderController as AdminOrderController;
+use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
@@ -24,7 +26,7 @@ Route::middleware('auth')->prefix('account')->name('account.')->group(function (
     Route::get('/orders/{order}', [AccountController::class, 'showOrder'])->name('orders.show');
 });
 
-Route::prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 });
 
@@ -43,6 +45,17 @@ Route::prefix('api')->name('api.')->group(function () {
     Route::delete('/cart', [CartController::class, 'clear'])->name('cart.clear');
 
     Route::post('/orders', [CheckoutController::class, 'store'])->middleware('auth')->name('orders.store');
+
+    Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/stats', [DashboardController::class, 'stats'])->name('stats');
+        Route::get('/products', [AdminProductController::class, 'index'])->name('products.index');
+        Route::post('/products', [AdminProductController::class, 'store'])->name('products.store');
+        Route::put('/products/{product:id}', [AdminProductController::class, 'update'])->name('products.update');
+        Route::delete('/products/{product:id}', [AdminProductController::class, 'destroy'])->name('products.destroy');
+        Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders.index');
+        Route::get('/orders/{order:id}', [AdminOrderController::class, 'show'])->name('orders.show');
+        Route::put('/orders/{order:id}', [AdminOrderController::class, 'update'])->name('orders.update');
+    });
 });
 
 // Old static URLs such as /cart.html redirect to their named routes.

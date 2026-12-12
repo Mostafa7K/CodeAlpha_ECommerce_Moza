@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    // Product image uploads. When CLOUDINARY_URL is set (production) images go
+    // to Cloudinary; otherwise they are stored on the local "public" disk.
+    'cloudinary' => [
+        'url' => env('CLOUDINARY_URL'),
+        'folder' => env('CLOUDINARY_FOLDER', 'moza/products'),
+    ],
+
 ];
