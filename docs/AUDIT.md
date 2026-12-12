@@ -144,10 +144,12 @@ Not built (no current equivalent, brief says only build what exists): `CategoryC
 
 `categories` and `product_images` are left out because the site has one image per product and no categories. Easy to add later if wanted.
 
-## 10. Open questions for Mostafa
+## 10. Decisions
 
-1. **Hosting.** Laravel cannot run on Vercel. Proposal: one Docker service on Render for the whole site, database stays on TiDB (MySQL-compatible) or moves to a MySQL host. OK?
-2. **Image storage.** The brief says local `storage/`. Render's disk is wiped on each deploy, so uploaded images would disappear. Keep Cloudinary for production uploads and use local storage only in development?
-3. **Guest checkout.** Checkout requires login today. Keep that, or allow guests (the brief's `orders.user_id` is nullable)?
-4. **Product URLs.** Switch from `product.html?id=N` to `/products/{slug}`? The brief prefers slugs; the visible page stays the same.
-5. **Branch.** The brief names `laravel-backend`. This audit is on `claude/project-thread-il270z`; I can rename when Phase 1 starts.
+| # | Question | Decision |
+|---|---|---|
+| 1 | Hosting | **Decided:** whole site on Render as one Docker service (Vercel dropped) |
+| 2 | Image storage | **Decided:** Cloudinary for uploads in production, local `storage/` in development |
+| 3 | Guest checkout | Default (unconfirmed): login still required, same as today |
+| 4 | Product URLs | Default (unconfirmed): `/products/{slug}`; the page itself looks the same |
+| 5 | Branch | Default (unconfirmed): work continues on `claude/project-thread-il270z` |
