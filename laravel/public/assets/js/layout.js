@@ -8,9 +8,9 @@ import { themeToggleMarkup, initThemeToggle } from './theme.js';
 const ADMIN_EMAILS = ['most.kanaan7@gmail.com', 'zeinabajrouche123@gmail.com'];
 
 const NAV_LINKS = [
-  { href: 'index.html', label: 'Home' },
-  { href: 'index.html#shop', label: 'Shop' },
-  { href: 'cart.html', label: 'Cart' }
+  { href: '/', page: 'index.html', label: 'Home' },
+  { href: '/#shop', page: 'index.html', label: 'Shop' },
+  { href: '/cart', page: 'cart.html', label: 'Cart' }
 ];
 
 // A small candle illustration used on the mobile menu toggle.
@@ -24,7 +24,7 @@ const CANDLE_ICON = `
 
 function navLinkMarkup(currentPage, className) {
   return NAV_LINKS.map((link) => {
-    const isActive = link.href.startsWith(currentPage) && currentPage !== '';
+    const isActive = link.page === currentPage && currentPage !== '';
     return `<a href="${link.href}" class="${className} ${isActive ? 'active' : ''}">${link.label}</a>`;
   }).join('');
 }
@@ -37,9 +37,9 @@ function buildHeader() {
 
   return `
     <div class="container navbar">
-      <a href="index.html" class="brand" aria-label="Moza — home">
-        <span class="brand-mark"><img src="assets/moza.pfp3.png" alt="" /></span>
-        <img src="assets/logo.typo2.png" alt="Moza" class="brand-wordmark" />
+      <a href="/" class="brand" aria-label="Moza — home">
+        <span class="brand-mark"><img src="/assets/moza.pfp3.png" alt="" /></span>
+        <img src="/assets/logo.typo2.png" alt="Moza" class="brand-wordmark" />
       </a>
       <nav class="nav-links">
         ${links}
@@ -47,7 +47,7 @@ function buildHeader() {
       <div class="nav-actions">
         ${themeToggleMarkup()}
         <div class="user-menu" id="user-menu"></div>
-        <a href="cart.html" class="cart-button" aria-label="View cart">
+        <a href="/cart" class="cart-button" aria-label="View cart">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="9" cy="21" r="1"></circle>
             <circle cx="20" cy="21" r="1"></circle>
@@ -75,24 +75,24 @@ function buildFooter() {
   return `
     <div class="container footer-grid">
       <div class="footer-brand">
-        <a href="index.html" class="brand footer-logo" aria-label="Moza — home">
-          <span class="brand-mark"><img src="assets/moza.pfp3.png" alt="" /></span>
-          <img src="assets/logo.typo2.png" alt="Moza" class="brand-wordmark" />
+        <a href="/" class="brand footer-logo" aria-label="Moza — home">
+          <span class="brand-mark"><img src="/assets/moza.pfp3.png" alt="" /></span>
+          <img src="/assets/logo.typo2.png" alt="Moza" class="brand-wordmark" />
         </a>
         <p>Small-batch, hand-poured candles made with natural soy wax and thoughtfully chosen fragrance oils.</p>
       </div>
       <div>
         <h4>Shop</h4>
         <ul>
-          <li><a href="index.html#shop">All Candles</a></li>
-          <li><a href="cart.html">Your Cart</a></li>
+          <li><a href="/#shop">All Candles</a></li>
+          <li><a href="/cart">Your Cart</a></li>
         </ul>
       </div>
       <div>
         <h4>Account</h4>
         <ul id="footer-account-links">
-          <li><a href="login.html">Log In</a></li>
-          <li><a href="register.html">Create Account</a></li>
+          <li><a href="/login">Log In</a></li>
+          <li><a href="/register">Create Account</a></li>
         </ul>
       </div>
     </div>
@@ -124,11 +124,11 @@ async function updateUserMenu() {
     const currentPage = document.body.dataset.page || '';
     const isActive = currentPage.startsWith('admin.html');
     if (navLinks) {
-      navLinks.insertAdjacentHTML('beforeend', `<a href="admin.html" class="${isActive ? 'active' : ''}">Admin</a>`);
+      navLinks.insertAdjacentHTML('beforeend', `<a href="/admin" class="${isActive ? 'active' : ''}">Admin</a>`);
     }
     const mobileMenu = document.getElementById('mobile-nav-menu');
     if (mobileMenu) {
-      mobileMenu.insertAdjacentHTML('beforeend', `<a href="admin.html" class="mobile-nav-link ${isActive ? 'active' : ''}">Admin</a>`);
+      mobileMenu.insertAdjacentHTML('beforeend', `<a href="/admin" class="mobile-nav-link ${isActive ? 'active' : ''}">Admin</a>`);
     }
   }
 
@@ -140,7 +140,7 @@ async function updateUserMenu() {
 
     document.getElementById('logout-btn')?.addEventListener('click', async () => {
       await logout();
-      window.location.href = 'index.html';
+      window.location.href = '/';
     });
 
     if (footerAccountLinks) {
@@ -148,8 +148,8 @@ async function updateUserMenu() {
     }
   } else {
     userMenu.innerHTML = `
-      <a href="login.html" class="btn btn-ghost btn-sm">Log In</a>
-      <a href="register.html" class="btn btn-secondary btn-sm">Sign Up</a>
+      <a href="/login" class="btn btn-ghost btn-sm">Log In</a>
+      <a href="/register" class="btn btn-secondary btn-sm">Sign Up</a>
     `;
   }
 }

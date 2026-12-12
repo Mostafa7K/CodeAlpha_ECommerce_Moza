@@ -11,7 +11,7 @@ class LegacyRedirectController extends Controller
 {
     private const MAP = [
         'index' => 'home',
-        'product' => 'products.show',
+        'product' => 'products.legacy',
         'cart' => 'cart.index',
         'checkout' => 'checkout.show',
         'login' => 'login',

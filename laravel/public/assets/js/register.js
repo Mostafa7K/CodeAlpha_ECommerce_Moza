@@ -43,7 +43,7 @@ form.addEventListener('submit', async (event) => {
 
   try {
     await register({ name, email, password });
-    window.location.href = 'index.html';
+    window.location.href = '/';
   } catch (err) {
     const message = err instanceof ApiError ? err.message : 'Unable to create your account. Please try again.';
     showError(message);

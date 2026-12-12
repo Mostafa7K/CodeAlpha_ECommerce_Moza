@@ -60,6 +60,23 @@ class Product extends Model
         return $query->where('stock', '>', 0);
     }
 
+    /**
+     * The fields the storefront JS reads (names kept from the old API).
+     */
+    public function toStorefrontArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'description' => $this->description,
+            'price' => (float) $this->price,
+            'stock_quantity' => $this->stock,
+            'image_url' => $this->image,
+            'burn_time' => $this->burn_time,
+            'url' => route('products.show', $this),
+        ];
+    }
+
     public function cartItems(): HasMany
     {
         return $this->hasMany(CartItem::class);

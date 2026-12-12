@@ -11,7 +11,7 @@ export async function guardAdminPage() {
   const email = user?.email?.toLowerCase();
 
   if (!user || !ADMIN_EMAILS.includes(email)) {
-    window.location.replace('index.html');
+    window.location.replace('/');
     return null;
   }
 

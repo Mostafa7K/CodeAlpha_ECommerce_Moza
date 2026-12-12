@@ -17,7 +17,9 @@ function clearAlert() {
 
 function getRedirectTarget() {
   const params = new URLSearchParams(window.location.search);
-  return params.get('redirect') || 'index.html';
+  const target = params.get('redirect') || '/';
+  // Only allow same-site paths, never another domain.
+  return target.startsWith('/') && !target.startsWith('//') ? target : '/';
 }
 
 form.addEventListener('submit', async (event) => {

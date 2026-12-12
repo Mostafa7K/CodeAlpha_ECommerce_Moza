@@ -18,7 +18,14 @@
           <a href="#shop" class="btn btn-primary btn-lg">Shop Candles</a>
           <a href="#about" class="btn btn-outline btn-lg">Our Story</a>
         </div>
-        <div id="hero-stats"></div>
+        <div id="hero-stats">
+          @if ($candlesSold > 0)
+          <div class="hero-stats">
+            <span class="pulse-dot"></span>
+            <span>{{ number_format($candlesSold) }}+ candles already lit by happy customers — grab yours today!</span>
+          </div>
+          @endif
+        </div>
       </div>
     </section>
 
@@ -29,11 +36,20 @@
           <p>Each scent is thoughtfully blended and poured into reusable glass jars.</p>
         </div>
 
-        <div id="product-list">
-          <div class="loading-row">
-            <span class="spinner"></span>
-            <span>Loading candles...</span>
+        <div id="product-list" data-products="{{ $productsJson }}">
+          @if ($products->isEmpty())
+          <div class="empty-state">
+            <div class="empty-state-icon">🕯️</div>
+            <h3>No candles available right now</h3>
+            <p>Please check back soon — new scents are on the way.</p>
           </div>
+          @else
+          <div class="product-grid">
+            @foreach ($products as $product)
+              @include('partials.product-card', ['product' => $product])
+            @endforeach
+          </div>
+          @endif
         </div>
       </div>
     </section>

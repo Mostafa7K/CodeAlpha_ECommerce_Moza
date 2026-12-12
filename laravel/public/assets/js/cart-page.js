@@ -15,7 +15,7 @@ function renderEmptyCart() {
       <div class="empty-state-icon">🛒</div>
       <h3>Your cart is empty</h3>
       <p>Looks like you haven't added any candles yet.</p>
-      <a href="index.html#shop" class="btn btn-primary">Browse Candles</a>
+      <a href="/#shop" class="btn btn-primary">Browse Candles</a>
     </div>
   `;
 }
@@ -39,7 +39,7 @@ function renderCart(cart) {
               <img src="${escapeHtml(item.image_url)}" alt="${escapeHtml(item.name)}" />
             </div>
             <div class="cart-item-info">
-              <a href="product.html?id=${item.id}" class="cart-item-title">${escapeHtml(item.name)}</a>
+              <a href="${escapeHtml(item.url || '/cart')}" class="cart-item-title">${escapeHtml(item.name)}</a>
               <span class="cart-item-price">${formatCurrency(item.price)} each</span>
               <div class="cart-item-controls">
                 <div class="quantity-selector">
@@ -72,7 +72,7 @@ function renderCart(cart) {
           <span>Total</span>
           <span>${formatCurrency(total)}</span>
         </div>
-        <a href="checkout.html" class="btn btn-primary btn-lg btn-block mt-2">Checkout</a>
+        <a href="/checkout" class="btn btn-primary btn-lg btn-block mt-2">Checkout</a>
       </div>
     </div>
   `;

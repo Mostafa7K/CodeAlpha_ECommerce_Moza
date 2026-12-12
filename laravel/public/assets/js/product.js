@@ -1,17 +1,10 @@
-// Product detail page — fetches a single product by id and handles
-// the quantity selector + add-to-cart interaction.
+// Product detail page — handles the quantity selector + add-to-cart
+// interaction for the server-rendered product.
 
-import { api, ApiError } from './api.js';
 import { formatCurrency, escapeHtml } from './format.js';
 import { addToCart, getCart } from './cart.js';
 
 const detailEl = document.getElementById('product-detail');
-
-function getProductIdFromUrl() {
-  const params = new URLSearchParams(window.location.search);
-  const id = params.get('id');
-  return id && /^\d+$/.test(id) ? Number(id) : null;
-}
 
 function stockBadge(stock) {
   if (stock <= 0) {
@@ -29,7 +22,7 @@ function renderError(message) {
       <span>${message}</span>
     </div>
     <div class="mt-3">
-      <a href="index.html" class="btn btn-outline">&larr; Back to all candles</a>
+      <a href="/" class="btn btn-outline">&larr; Back to all candles</a>
     </div>
   `;
 }
@@ -41,7 +34,7 @@ function renderProduct(product) {
   const outOfStock = product.stock_quantity <= 0;
 
   detailEl.innerHTML = `
-    <a href="index.html" class="btn btn-ghost btn-sm mb-3">&larr; Back to all candles</a>
+    <a href="/" class="btn btn-ghost btn-sm mb-3">&larr; Back to all candles</a>
 
     <div class="product-detail">
       <div class="product-detail-media">
@@ -125,25 +118,22 @@ function renderProduct(product) {
   });
 }
 
-async function loadProduct() {
-  const productId = getProductIdFromUrl();
+// The server renders the product and embeds it as JSON. Render again here
+// so the quantity limit and button reflect what is already in the cart.
+function loadProduct() {
+  let product;
+  try {
+    product = JSON.parse(detailEl.dataset.product || 'null');
+  } catch (err) {
+    product = null;
+  }
 
-  if (!productId) {
-    renderError('No candle was specified. Please choose one from our collection.');
+  if (!product) {
+    renderError('We could not find that candle. It may have been removed from our collection.');
     return;
   }
 
-  try {
-    const data = await api.get(`/products/${productId}`);
-    document.title = `${data.product.name} — Moza`;
-    renderProduct(data.product);
-  } catch (err) {
-    if (err instanceof ApiError && err.status === 404) {
-      renderError('We could not find that candle. It may have been removed from our collection.');
-    } else {
-      renderError('Unable to load this candle right now. Please make sure the API server is running.');
-    }
-  }
+  renderProduct(product);
 }
 
 loadProduct();

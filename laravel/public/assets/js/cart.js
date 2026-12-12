@@ -50,6 +50,7 @@ export function addToCart(product, quantity = 1) {
       name: product.name,
       price: Number(product.price),
       image_url: product.image_url,
+      url: product.url,
       stock_quantity: product.stock_quantity,
       quantity: Math.min(quantity, maxQuantity)
     });

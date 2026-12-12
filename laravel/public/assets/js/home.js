@@ -1,6 +1,5 @@
-// Home page — fetches and renders the product listing grid.
+// Home page — renders the product listing grid from server-provided data.
 
-import { api, ApiError } from './api.js';
 import { formatCurrency, escapeHtml } from './format.js';
 import { addToCart, onCartChange, getCart } from './cart.js';
 
@@ -42,12 +41,12 @@ function renderProducts(products) {
 
         return `
           <div class="product-card">
-            <a href="product.html?id=${product.id}" class="product-card-media">
+            <a href="${escapeHtml(product.url)}" class="product-card-media">
               <img src="${escapeHtml(product.image_url)}" alt="${escapeHtml(product.name)}" loading="lazy" />
             </a>
             <div class="product-card-body">
               <div class="product-card-title-row">
-                <a href="product.html?id=${product.id}">
+                <a href="${escapeHtml(product.url)}">
                   <h3 class="product-card-title">${escapeHtml(product.name)}</h3>
                 </a>
                 <span class="product-card-price">${formatCurrency(product.price)}</span>
@@ -59,7 +58,7 @@ function renderProducts(products) {
               </div>
             </div>
             <div class="product-card-actions">
-              <a href="product.html?id=${product.id}" class="btn btn-outline btn-block">View Details</a>
+              <a href="${escapeHtml(product.url)}" class="btn btn-outline btn-block">View Details</a>
               <button
                 class="btn btn-primary btn-block add-to-cart-btn"
                 data-id="${product.id}"
@@ -86,43 +85,18 @@ function renderProducts(products) {
   });
 }
 
-const heroStatsEl = document.getElementById('hero-stats');
-
-async function loadStats() {
-  if (!heroStatsEl) return;
-
+// The server renders the grid and embeds the same products as JSON. Render
+// again here so buttons reflect what is already in the cart.
+function loadProducts() {
+  let products = [];
   try {
-    const data = await api.get('/orders/stats');
-
-    if (data.totalCandlesSold > 0) {
-      const formattedCount = new Intl.NumberFormat('en-US').format(data.totalCandlesSold);
-      heroStatsEl.innerHTML = `
-        <div class="hero-stats">
-          <span class="pulse-dot"></span>
-          <span>${formattedCount}+ candles already lit by happy customers — grab yours today!</span>
-        </div>
-      `;
-    }
+    products = JSON.parse(productListEl.dataset.products || '[]');
   } catch (err) {
-    // Stats are a nice-to-have; fail silently if unavailable.
+    return;
   }
-}
 
-async function loadProducts() {
-  try {
-    const data = await api.get('/products');
-    renderProducts(data.products);
-
-    onCartChange(() => renderProducts(data.products));
-  } catch (err) {
-    const message = err instanceof ApiError ? err.message : 'Unable to load candles. Please make sure the API server is running.';
-    productListEl.innerHTML = `
-      <div class="alert alert-error">
-        <span>${message}</span>
-      </div>
-    `;
-  }
+  renderProducts(products);
+  onCartChange(() => renderProducts(products));
 }
 
 loadProducts();
-loadStats();

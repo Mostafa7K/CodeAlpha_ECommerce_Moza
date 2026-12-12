@@ -19,7 +19,7 @@ function renderLoggedOut() {
         <div class="alert alert-info mb-2">
           <span>Please log in to your Moza account to complete checkout.</span>
         </div>
-        <a href="login.html?redirect=checkout.html" class="btn btn-primary">Log In to Continue</a>
+        <a href="/login?redirect=/checkout" class="btn btn-primary">Log In to Continue</a>
       </div>
     </div>
   `;
@@ -31,7 +31,7 @@ function renderEmptyCart() {
       <div class="empty-state-icon">🛒</div>
       <h3>Your cart is empty</h3>
       <p>Add a few candles to your cart before checking out.</p>
-      <a href="index.html#shop" class="btn btn-primary">Browse Candles</a>
+      <a href="/#shop" class="btn btn-primary">Browse Candles</a>
     </div>
   `;
 }
@@ -113,7 +113,7 @@ function renderConfirmation(order) {
         </div>
       </div>
 
-      <a href="index.html#shop" class="btn btn-primary btn-lg">Continue Shopping</a>
+      <a href="/#shop" class="btn btn-primary btn-lg">Continue Shopping</a>
     </div>
   `;
 }
