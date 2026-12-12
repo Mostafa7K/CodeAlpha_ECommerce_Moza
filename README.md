@@ -1,5 +1,7 @@
 # Moza, Hand-Poured Candle Co.
 
+> **Laravel version:** the store is being rebuilt in Laravel + MySQL in [`laravel/`](laravel/README.md), keeping this frontend's design. The `backend/` and `frontend/` folders below describe the original Express version and stay until the Laravel version is live.
+
 A full-stack e-commerce site for the Moza handmade candle brand. The repo is a
 monorepo containing a completely separate Express/MySQL backend API and a
 vanilla HTML/CSS/JS frontend styled with a shadcn/ui-inspired design system.

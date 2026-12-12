@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,8 +13,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Render terminates HTTPS at its proxy; trust it so URLs and secure
+        // cookies use https.
+        $middleware->trustProxies(at: '*');
         // The login page sends people back to ?redirect= after signing in.
-        $middleware->alias(['admin' => \App\Http\Middleware\EnsureUserIsAdmin::class]);
+        $middleware->alias(['admin' => EnsureUserIsAdmin::class]);
         $middleware->redirectGuestsTo(fn (Request $request) => route('login', ['redirect' => $request->getRequestUri()]));
     })
     ->withExceptions(function (Exceptions $exceptions): void {

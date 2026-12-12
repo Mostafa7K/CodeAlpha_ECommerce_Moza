@@ -15,6 +15,7 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     public const ROLE_CUSTOMER = 'customer';
+
     public const ROLE_ADMIN = 'admin';
 
     // role is left out on purpose so registration can never set it.

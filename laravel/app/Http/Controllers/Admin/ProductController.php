@@ -11,9 +11,7 @@ use RuntimeException;
 
 class ProductController extends Controller
 {
-    public function __construct(private readonly ProductImageStorage $images)
-    {
-    }
+    public function __construct(private readonly ProductImageStorage $images) {}
 
     public function index(): JsonResponse
     {
