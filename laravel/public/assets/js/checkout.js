@@ -1,16 +1,13 @@
-// Checkout page — requires authentication, reviews the cart, submits the
-// order to the backend within a single transaction, and renders a
-// confirmation summary on success.
+// Checkout page — requires authentication, reviews the cart, collects the
+// delivery details, submits the order (cash on delivery) and renders a
+// confirmation summary on success. Totals come from the server.
 
 import { api, ApiError } from './api.js';
 import { formatCurrency, escapeHtml } from './format.js';
-import { getCart, getCartSubtotal, clearCart } from './cart.js';
+import { getCart, getCartSummary, refreshCart } from './cart.js';
 import { getCurrentUser } from './auth.js';
 
 const checkoutContentEl = document.getElementById('checkout-content');
-
-const SHIPPING_FLAT_RATE = 5.99;
-const FREE_SHIPPING_THRESHOLD = 50;
 
 function renderLoggedOut() {
   checkoutContentEl.innerHTML = `
@@ -37,9 +34,7 @@ function renderEmptyCart() {
 }
 
 function renderReview(cart, user) {
-  const subtotal = getCartSubtotal();
-  const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FLAT_RATE;
-  const total = subtotal + shipping;
+  const { subtotal, shipping, total } = getCartSummary();
 
   checkoutContentEl.innerHTML = `
     <div class="checkout-layout">
@@ -62,6 +57,28 @@ function renderReview(cart, user) {
 
         <h3 class="card-title mt-3 mb-1">Shipping To</h3>
         <p class="form-hint">${escapeHtml(user.name)} &mdash; ${escapeHtml(user.email)}</p>
+
+        <form id="shipping-form" class="form mt-2" novalidate>
+          <div class="form-field">
+            <label for="ship-address">Address</label>
+            <input type="text" id="ship-address" name="address" placeholder="Street, building, floor" autocomplete="street-address" required />
+          </div>
+          <div class="form-row">
+            <div class="form-field">
+              <label for="ship-city">City</label>
+              <input type="text" id="ship-city" name="city" placeholder="Beirut" autocomplete="address-level2" required />
+            </div>
+            <div class="form-field">
+              <label for="ship-phone">Phone</label>
+              <input type="tel" id="ship-phone" name="phone" placeholder="+961 70 123 456" autocomplete="tel" required />
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="ship-notes">Delivery notes (optional)</label>
+            <textarea id="ship-notes" name="notes" rows="2" style="font-family: inherit;" placeholder="Anything the courier should know"></textarea>
+          </div>
+          <span class="form-hint">Payment: cash on delivery.</span>
+        </form>
       </div>
 
       <div class="cart-summary card card-content">
@@ -89,7 +106,7 @@ function renderReview(cart, user) {
   `;
 
   document.getElementById('place-order-btn').addEventListener('click', async () => {
-    await placeOrder(cart);
+    await placeOrder();
   });
 }
 
@@ -98,7 +115,7 @@ function renderConfirmation(order) {
     <div class="card order-confirmation">
       <div class="check-icon">&#10003;</div>
       <h2>Order Placed!</h2>
-      <p>Thank you for shopping with Moza. Your order #${order.id} has been received and is now <strong>${escapeHtml(order.status)}</strong>.</p>
+      <p>Thank you for shopping with Moza. Your order #${escapeHtml(order.order_number || String(order.id))} has been received and is now <strong>${escapeHtml(order.status)}</strong>.</p>
 
       <div class="card confirmation-summary card-content">
         ${order.items.map((item) => `
@@ -107,6 +124,10 @@ function renderConfirmation(order) {
             <span>${formatCurrency(item.price * item.quantity)}</span>
           </div>
         `).join('')}
+        <div class="confirmation-line">
+          <span>Shipping</span>
+          <span>${order.shipping > 0 ? formatCurrency(order.shipping) : 'Free'}</span>
+        </div>
         <div class="confirmation-line" style="border-bottom:none; font-weight:700;">
           <span>Total</span>
           <span>${formatCurrency(order.totalAmount)}</span>
@@ -118,7 +139,7 @@ function renderConfirmation(order) {
   `;
 }
 
-async function placeOrder(cart) {
+async function placeOrder() {
   const errorEl = document.getElementById('order-error');
   const placeOrderBtn = document.getElementById('place-order-btn');
 
@@ -127,14 +148,20 @@ async function placeOrder(cart) {
   placeOrderBtn.textContent = 'Placing Order...';
 
   try {
-    const items = cart.map((item) => ({ productId: item.id, quantity: item.quantity }));
-    const data = await api.post('/orders', { items });
+    const form = document.getElementById('shipping-form');
+    const details = {
+      address: form.address.value.trim(),
+      city: form.city.value.trim(),
+      phone: form.phone.value.trim(),
+      notes: form.notes.value.trim() || null
+    };
+    const data = await api.post('/orders', details);
 
-    clearCart();
+    await refreshCart();
     renderConfirmation(data.order);
   } catch (err) {
     const message = err instanceof ApiError ? err.message : 'Something went wrong while placing your order.';
-    errorEl.innerHTML = `<div class="alert alert-error mb-2"><span>${message}</span></div>`;
+    errorEl.innerHTML = `<div class="alert alert-error mb-2"><span>${escapeHtml(message)}</span></div>`;
     placeOrderBtn.disabled = false;
     placeOrderBtn.textContent = 'Place Order';
   }

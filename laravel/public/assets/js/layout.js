@@ -5,8 +5,6 @@ import { getCartCount, onCartChange } from './cart.js';
 import { getCurrentUser, logout } from './auth.js';
 import { themeToggleMarkup, initThemeToggle } from './theme.js';
 
-const ADMIN_EMAILS = ['most.kanaan7@gmail.com', 'zeinabajrouche123@gmail.com'];
-
 const NAV_LINKS = [
   { href: '/', page: 'index.html', label: 'Home' },
   { href: '/#shop', page: 'index.html', label: 'Shop' },
@@ -120,7 +118,7 @@ async function updateUserMenu() {
 
   const user = await getCurrentUser();
 
-  if (user && ADMIN_EMAILS.includes(user.email?.toLowerCase())) {
+  if (user && user.role === 'admin') {
     const currentPage = document.body.dataset.page || '';
     const isActive = currentPage.startsWith('admin.html');
     if (navLinks) {
@@ -326,4 +324,10 @@ export function renderLayout() {
   }
 }
 
-document.addEventListener('DOMContentLoaded', renderLayout);
+// cart.js loads the cart before this module runs, which can finish after
+// DOMContentLoaded has already fired.
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', renderLayout);
+} else {
+  renderLayout();
+}

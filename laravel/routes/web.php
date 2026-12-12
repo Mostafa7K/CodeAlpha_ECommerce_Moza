@@ -22,6 +22,23 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 });
 
+// JSON endpoints used by the storefront JS. They run in the web middleware
+// group, so they share the session cookie and are CSRF protected.
+Route::prefix('api')->name('api.')->group(function () {
+    Route::get('/auth/me', [AuthController::class, 'me'])->name('auth.me');
+    Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('auth.login');
+    Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:10,1')->name('auth.register');
+    Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
+
+    Route::get('/cart', [CartController::class, 'show'])->name('cart.show');
+    Route::post('/cart/items', [CartController::class, 'add'])->name('cart.add');
+    Route::put('/cart/items/{product:id}', [CartController::class, 'update'])->name('cart.update');
+    Route::delete('/cart/items/{product:id}', [CartController::class, 'remove'])->name('cart.remove');
+    Route::delete('/cart', [CartController::class, 'clear'])->name('cart.clear');
+
+    Route::post('/orders', [CheckoutController::class, 'store'])->middleware('auth')->name('orders.store');
+});
+
 // Old static URLs such as /cart.html redirect to their named routes.
 Route::get('/{page}.html', LegacyRedirectController::class)
     ->where('page', 'index|product|cart|checkout|login|register|admin');

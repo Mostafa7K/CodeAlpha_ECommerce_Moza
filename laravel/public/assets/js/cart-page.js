@@ -1,13 +1,10 @@
-// Cart page — renders cart items from localStorage with quantity controls,
-// removal, and a running subtotal/checkout summary.
+// Cart page — renders the server cart with quantity controls, removal, and
+// the order summary. Totals and shipping come from the server.
 
 import { formatCurrency, escapeHtml } from './format.js';
-import { getCart, updateQuantity, removeFromCart, getCartSubtotal, onCartChange } from './cart.js';
+import { getCart, updateQuantity, removeFromCart, getCartSummary, onCartChange } from './cart.js';
 
 const cartContentEl = document.getElementById('cart-content');
-
-const SHIPPING_FLAT_RATE = 5.99;
-const FREE_SHIPPING_THRESHOLD = 50;
 
 function renderEmptyCart() {
   cartContentEl.innerHTML = `
@@ -26,9 +23,7 @@ function renderCart(cart) {
     return;
   }
 
-  const subtotal = getCartSubtotal();
-  const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FLAT_RATE;
-  const total = subtotal + shipping;
+  const { subtotal, shipping, total, free_shipping_remaining: freeShippingRemaining } = getCartSummary();
 
   cartContentEl.innerHTML = `
     <div class="cart-layout">
@@ -67,7 +62,7 @@ function renderCart(cart) {
           <span>Shipping</span>
           <span>${shipping === 0 ? 'Free' : formatCurrency(shipping)}</span>
         </div>
-        ${shipping > 0 ? `<p class="form-hint">Spend ${formatCurrency(FREE_SHIPPING_THRESHOLD - subtotal)} more for free shipping.</p>` : ''}
+        ${shipping > 0 ? `<p class="form-hint">Spend ${formatCurrency(freeShippingRemaining)} more for free shipping.</p>` : ''}
         <div class="summary-row total">
           <span>Total</span>
           <span>${formatCurrency(total)}</span>

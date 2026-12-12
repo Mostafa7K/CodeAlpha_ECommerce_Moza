@@ -1,6 +1,6 @@
 // Centralized API client for the Moza storefront.
-// All requests include credentials so the HttpOnly JWT cookie set by the
-// backend is sent automatically with every request.
+// All requests include credentials so the Laravel session cookie is sent, and
+// a CSRF token from the page's <meta name="csrf-token"> on every request.
 
 import { API_BASE_URL } from './config.js';
 
@@ -59,11 +59,21 @@ async function handleResponse(response) {
   return data;
 }
 
+function csrfHeaders() {
+  const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+  return {
+    Accept: 'application/json',
+    'X-Requested-With': 'XMLHttpRequest',
+    ...(token ? { 'X-CSRF-TOKEN': token } : {})
+  };
+}
+
 async function request(path, options = {}) {
   const response = await safeFetch(`${API_BASE_URL}${path}`, {
     method: options.method || 'GET',
     headers: {
       'Content-Type': 'application/json',
+      ...csrfHeaders(),
       ...(options.headers || {})
     },
     credentials: 'include',
@@ -76,6 +86,7 @@ async function request(path, options = {}) {
 async function upload(path, formData, method = 'POST') {
   const response = await safeFetch(`${API_BASE_URL}${path}`, {
     method,
+    headers: csrfHeaders(),
     credentials: 'include',
     body: formData
   });

@@ -79,8 +79,8 @@ function renderProducts(products) {
       const product = products.find((p) => p.id === productId);
       if (!product) return;
 
+      button.disabled = true;
       addToCart(product, 1);
-      renderProducts(products);
     });
   });
 }

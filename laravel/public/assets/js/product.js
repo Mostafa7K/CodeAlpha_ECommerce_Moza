@@ -107,9 +107,10 @@ function renderProduct(product) {
     qtyInput.value = String(value);
   });
 
-  addToCartBtn?.addEventListener('click', () => {
+  addToCartBtn?.addEventListener('click', async () => {
     const quantity = Number(qtyInput.value) || 1;
-    addToCart(product, quantity);
+    addToCartBtn.disabled = true;
+    await addToCart(product, quantity);
 
     feedback?.classList.remove('hidden');
     setTimeout(() => feedback?.classList.add('hidden'), 2000);

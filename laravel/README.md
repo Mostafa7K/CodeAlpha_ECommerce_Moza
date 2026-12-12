@@ -7,7 +7,9 @@ Laravel (MVC) + MySQL rebuild of the Moza Candles store. The original static fro
 - **Phase 1 (done):** Laravel install, original CSS/JS/images copied to `public/assets/`, every page converted to Blade with a shared layout. Rendered HTML matches the original page for page (verified by diff and screenshot comparison). Old `*.html` URLs redirect to the named routes.
 - **Phase 2 (done):** migrations for `users` (with `role`, `phone`), `products`, `carts`, `cart_items`, `orders`, `order_items`; models with relationships, casts and scopes; `ProductSeeder` (the 3 original candles) and `AdminUserSeeder`. `php artisan migrate:fresh --seed` runs clean on MySQL 8.
 - **Phase 3 (done):** home grid, hero stats and product pages are rendered by Blade from MySQL. Product URLs are `/products/{slug}`; old `product.html?id=N` links redirect there. The JS re-renders the same markup from data embedded by the server, only to reflect the cart, and no longer calls an API for products. JS links now use absolute paths so they work from nested URLs.
-- Still on the Express API until later phases: cart and checkout (Phase 4), login and register (Phase 5), admin (Phase 6). Until then the header shows a "can't reach the server" banner when Express is not running.
+- **Phase 4 (done):** the cart lives in MySQL (per session for guests, per account after login, merged on login). Subtotal, shipping ($5.99 under $50, free above, see `config/moza.php`) and total are computed on the server. Checkout collects address, city, phone and notes, uses cash on delivery, and creates the order in one transaction with product rows locked, stock re-checked and decremented, and a name/price snapshot per item. Login, register, logout and `me` run on Laravel session auth with CSRF. The nav shows the Admin link from `users.role`.
+- The JS now talks only to Laravel (`/api` on the same origin). Carts saved in localStorage by the old site are moved to the server on first visit.
+- **Not yet migrated:** the admin dashboard (Phase 6) still expects the old admin API, so it does not load data yet.
 
 ## Local setup
 

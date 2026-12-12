@@ -1,29 +1,72 @@
-// Client-side shopping cart, persisted to localStorage.
-// The cart is a simple array of { id, name, price, image_url, quantity, stock_quantity }.
+// Shopping cart, stored on the server (per session for guests, per account
+// once logged in). This module keeps a local copy so pages can read the cart
+// synchronously, and refreshes it from every server response.
+// Items look like { id, name, price, image_url, url, quantity, stock_quantity }.
 
-const CART_STORAGE_KEY = 'moza_cart';
+import { api } from './api.js';
+
+// Carts saved by the old localStorage version are moved to the server once.
+const LEGACY_STORAGE_KEY = 'moza_cart';
 
 const subscribers = new Set();
 
-function readCart() {
+let state = {
+  items: [],
+  count: 0,
+  subtotal: 0,
+  shipping: 0,
+  total: 0,
+  free_shipping_remaining: 0
+};
+
+function notifySubscribers() {
+  subscribers.forEach((callback) => callback(state.items));
+}
+
+function applyResponse(data) {
+  if (data && data.cart) {
+    state = data.cart;
+  }
+  notifySubscribers();
+  return state.items;
+}
+
+async function send(promise) {
   try {
-    const raw = localStorage.getItem(CART_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    return applyResponse(await promise);
   } catch (err) {
-    console.error('Failed to read cart from storage:', err);
-    return [];
+    // On any error (e.g. out of stock), resync with the server's view.
+    await refreshCart();
+    return state.items;
   }
 }
 
-function writeCart(cart) {
-  localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
-  notifySubscribers(cart);
+export async function refreshCart() {
+  try {
+    applyResponse(await api.get('/cart'));
+  } catch (err) {
+    notifySubscribers();
+  }
 }
 
-function notifySubscribers(cart) {
-  subscribers.forEach((callback) => callback(cart));
+async function migrateLegacyCart() {
+  let legacy = [];
+  try {
+    legacy = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY) || '[]');
+  } catch (err) {
+    legacy = [];
+  }
+  localStorage.removeItem(LEGACY_STORAGE_KEY);
+
+  for (const item of Array.isArray(legacy) ? legacy : []) {
+    if (Number.isInteger(item?.id) && Number.isInteger(item?.quantity) && item.quantity > 0) {
+      try {
+        await api.post('/cart/items', { productId: item.id, quantity: item.quantity });
+      } catch (err) {
+        // Product gone or out of stock: skip it.
+      }
+    }
+  }
 }
 
 // Subscribe to cart changes. Returns an unsubscribe function.
@@ -33,64 +76,40 @@ export function onCartChange(callback) {
 }
 
 export function getCart() {
-  return readCart();
+  return state.items;
+}
+
+// Server-computed totals: { subtotal, shipping, total, free_shipping_remaining, count }.
+export function getCartSummary() {
+  return state;
 }
 
 export function addToCart(product, quantity = 1) {
-  const cart = readCart();
-  const existing = cart.find((item) => item.id === product.id);
-
-  const maxQuantity = product.stock_quantity ?? Infinity;
-
-  if (existing) {
-    existing.quantity = Math.min(existing.quantity + quantity, maxQuantity);
-  } else {
-    cart.push({
-      id: product.id,
-      name: product.name,
-      price: Number(product.price),
-      image_url: product.image_url,
-      url: product.url,
-      stock_quantity: product.stock_quantity,
-      quantity: Math.min(quantity, maxQuantity)
-    });
-  }
-
-  writeCart(cart);
-  return cart;
+  return send(api.post('/cart/items', { productId: product.id, quantity }));
 }
 
 export function updateQuantity(productId, quantity) {
-  let cart = readCart();
-
-  if (quantity <= 0) {
-    cart = cart.filter((item) => item.id !== productId);
-  } else {
-    const item = cart.find((item) => item.id === productId);
-    if (item) {
-      const maxQuantity = item.stock_quantity ?? Infinity;
-      item.quantity = Math.min(quantity, maxQuantity);
-    }
-  }
-
-  writeCart(cart);
-  return cart;
+  return send(api.put(`/cart/items/${productId}`, { quantity }));
 }
 
 export function removeFromCart(productId) {
-  const cart = readCart().filter((item) => item.id !== productId);
-  writeCart(cart);
-  return cart;
+  return send(api.delete(`/cart/items/${productId}`));
 }
 
 export function clearCart() {
-  writeCart([]);
+  return send(api.delete('/cart'));
 }
 
 export function getCartCount() {
-  return readCart().reduce((sum, item) => sum + item.quantity, 0);
+  return state.count;
 }
 
 export function getCartSubtotal() {
-  return readCart().reduce((sum, item) => sum + item.price * item.quantity, 0);
+  return state.subtotal;
 }
+
+// Load the cart before any page script reads it.
+if (localStorage.getItem(LEGACY_STORAGE_KEY)) {
+  await migrateLegacyCart();
+}
+await refreshCart();
