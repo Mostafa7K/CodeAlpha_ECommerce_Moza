@@ -134,7 +134,10 @@ function renderConfirmation(order) {
         </div>
       </div>
 
-      <a href="/#shop" class="btn btn-primary btn-lg">Continue Shopping</a>
+      <div class="hero-actions" style="justify-content:center;">
+        <a href="/#shop" class="btn btn-primary btn-lg">Continue Shopping</a>
+        <a href="/account/orders/${encodeURIComponent(order.order_number)}" class="btn btn-outline btn-lg">View Order</a>
+      </div>
     </div>
   `;
 }

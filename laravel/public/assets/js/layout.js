@@ -4,6 +4,7 @@
 import { getCartCount, onCartChange } from './cart.js';
 import { getCurrentUser, logout } from './auth.js';
 import { themeToggleMarkup, initThemeToggle } from './theme.js';
+import { escapeHtml } from './format.js';
 
 const NAV_LINKS = [
   { href: '/', page: 'index.html', label: 'Home' },
@@ -132,7 +133,7 @@ async function updateUserMenu() {
 
   if (user) {
     userMenu.innerHTML = `
-      <span>Hi, ${user.name.split(' ')[0]}</span>
+      <a href="/account" style="color: inherit;" title="My account"><span>Hi, ${escapeHtml(user.name.split(' ')[0])}</span></a>
       <button class="btn btn-ghost btn-sm" id="logout-btn">Log Out</button>
     `;
 
@@ -142,7 +143,7 @@ async function updateUserMenu() {
     });
 
     if (footerAccountLinks) {
-      footerAccountLinks.innerHTML = `<li>${user.email}</li>`;
+      footerAccountLinks.innerHTML = `<li>${escapeHtml(user.email)}</li><li><a href="/account">My Orders</a></li>`;
     }
   } else {
     userMenu.innerHTML = `

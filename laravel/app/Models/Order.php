@@ -41,6 +41,32 @@ class Order extends Model
         'payment_method' => self::PAYMENT_COD,
     ];
 
+    public function getRouteKeyName(): string
+    {
+        return 'order_number';
+    }
+
+    public function statusLabel(): string
+    {
+        return ucfirst($this->status);
+    }
+
+    // Badge colour from the site's existing badge styles.
+    public function statusBadgeClass(): string
+    {
+        return match ($this->status) {
+            self::STATUS_PENDING => 'badge-warning',
+            self::STATUS_DELIVERED => 'badge-success',
+            self::STATUS_CANCELLED => 'badge-destructive',
+            default => 'badge-outline',
+        };
+    }
+
+    public function paymentLabel(): string
+    {
+        return $this->payment_method === self::PAYMENT_COD ? 'Cash on delivery' : ucfirst((string) $this->payment_method);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

@@ -2,6 +2,9 @@
 
 return [
 
+    // Times are stored in UTC and shown to people in the shop's time zone.
+    'display_timezone' => env('MOZA_DISPLAY_TIMEZONE', 'Asia/Beirut'),
+
     // Shipping rule shown on the cart and charged at checkout.
     'shipping' => [
         'flat_rate' => (float) env('MOZA_SHIPPING_FLAT_RATE', 5.99),
