@@ -13,6 +13,7 @@ php artisan view:cache
 # Apply new migrations on each deploy. Set RUN_MIGRATIONS=false to skip.
 if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
   php artisan migrate --force
+  php artisan moza:bootstrap
 fi
 
 exec "$@"

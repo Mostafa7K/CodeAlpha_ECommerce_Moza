@@ -62,12 +62,13 @@ GitHub Actions (`.github/workflows/laravel-tests.yml`) runs the style check, `mi
 
 ## Deploying to Render
 
-The repo root has a `render.yaml` Blueprint that builds `laravel/Dockerfile` (PHP 8.3 + Apache). On start the container caches config, routes and views and runs `php artisan migrate --force` (set `RUN_MIGRATIONS=false` to skip).
+The repo root has a `render.yaml` Blueprint that builds `laravel/Dockerfile` (PHP 8.3 + Apache). On start the container caches config, routes and views, runs `php artisan migrate --force`, then `php artisan moza:bootstrap` (set `RUN_MIGRATIONS=false` to skip both).
 
-1. In Render, create a new Blueprint from this repo, or a Docker web service with root directory `laravel`.
-2. Fill in the variables marked `sync: false`: `APP_KEY` (from `php artisan key:generate --show`), `APP_URL`, the `DB_*` values for TiDB, `CLOUDINARY_URL`, `MOZA_ADMIN_EMAIL` and `MOZA_ADMIN_PASSWORD`.
-3. After the first deploy, create the admin account once from the Render shell: `php artisan db:seed --class=AdminUserSeeder --force`.
-4. Load the three original candles if the database is new: `php artisan db:seed --class=ProductSeeder --force`.
+`moza:bootstrap` needs no shell, so it works on Render's free plan. It creates the admin account from `MOZA_ADMIN_EMAIL` and `MOZA_ADMIN_PASSWORD` (or updates its password if it exists) and adds the three starter candles only when the products table is empty. To change the admin password later, change `MOZA_ADMIN_PASSWORD` in Render and redeploy.
+
+1. Use a new, empty MySQL database (for TiDB: `CREATE DATABASE moza_laravel;`). The old Express tables have the same names with different columns.
+2. In Render, create a new Blueprint from this repo, or a Docker web service with root directory `laravel`.
+3. Fill in the variables marked `sync: false`: `APP_KEY` (from `php artisan key:generate --show`), `APP_URL`, the `DB_*` values, `CLOUDINARY_URL`, `MOZA_ADMIN_EMAIL` and `MOZA_ADMIN_PASSWORD`.
 
 Existing data in the old Express database (users, orders) is not migrated automatically: the schemas differ. Start with a fresh database, or ask for a one-off import script.
 
