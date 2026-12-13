@@ -328,14 +328,21 @@ form.addEventListener('submit', async (event) => {
   }
 
   const formData = new FormData(form);
-
-  if (!imageField.files.length) {
-    formData.delete('image');
-  }
-
   submitBtn.disabled = true;
 
   try {
+    if (imageField.files.length) {
+      // Shrink the photo in the browser first: a 10 MB phone photo becomes a
+      // few hundred KB, so it uploads fast and stays under server limits.
+      const original = imageField.files[0];
+      const compressed = await compressImage(original);
+      formData.set('image', compressed, compressed === original ? original.name : renameAs(original.name, compressed.type));
+      // Lets the server tell "no new image" apart from "image lost in transit".
+      formData.set('image_attached', '1');
+    } else {
+      formData.delete('image');
+    }
+
     if (id) {
       await api.uploadPut(`/admin/products/${id}`, formData);
       showAlert('Product updated successfully.', 'success');
@@ -352,6 +359,39 @@ form.addEventListener('submit', async (event) => {
     submitBtn.disabled = false;
   }
 });
+
+const MAX_IMAGE_SIDE = 1600;
+
+// Returns a resized WebP (or JPEG where the browser can't encode WebP) no
+// larger than MAX_IMAGE_SIDE on its longest side. Falls back to the original
+// file if the browser can't decode it.
+async function compressImage(file) {
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+
+    let blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.85));
+    if (!blob || blob.type !== 'image/webp') {
+      blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    }
+    if (!blob) return file;
+
+    // Keep the original if it was already smaller (e.g. a small optimized PNG).
+    return blob.size < file.size ? blob : file;
+  } catch {
+    return file;
+  }
+}
+
+function renameAs(name, type) {
+  const base = name.replace(/\.[^.]+$/, '') || 'image';
+  return `${base}.${type === 'image/webp' ? 'webp' : 'jpg'}`;
+}
 
 cancelBtn.addEventListener('click', () => {
   resetForm();
