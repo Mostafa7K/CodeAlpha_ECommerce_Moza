@@ -42,8 +42,6 @@ services:
         value: "true"
       - key: CACHE_STORE
         value: database
-      - key: CLOUDINARY_URL
-        sync: false
       - key: MOZA_ADMIN_EMAIL
         sync: false
       - key: MOZA_ADMIN_PASSWORD

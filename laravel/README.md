@@ -48,7 +48,7 @@ Outside `APP_ENV=local` the admin seeder refuses to run unless `MOZA_ADMIN_PASSW
 | `MOZA_SHIPPING_FLAT_RATE`, `MOZA_FREE_SHIPPING_THRESHOLD` | Shipping rule, default $5.99 under $50, free from $50 |
 | `MOZA_DISPLAY_TIMEZONE` | Time zone for dates shown to people, default `Asia/Beirut` |
 | `MOZA_ADMIN_NAME`, `MOZA_ADMIN_EMAIL`, `MOZA_ADMIN_PASSWORD` | Admin account created by `AdminUserSeeder` |
-| `CLOUDINARY_URL` | `cloudinary://<key>:<secret>@<cloud>`. When set, product images upload to Cloudinary; otherwise to `storage/app/public` |
+| `CLOUDINARY_URL` | Optional. Empty (default): uploaded product images are resized to max 1200 px WebP and stored in the `product_images` table, served at `/media/products/{id}`. Set to `cloudinary://<key>:<secret>@<cloud>` to upload to Cloudinary instead |
 | `MYSQL_ATTR_SSL_CA` | CA bundle path for databases that require TLS (TiDB Cloud) |
 
 ## Tests
@@ -68,7 +68,7 @@ The repo root has a `render.yaml` Blueprint that builds `laravel/Dockerfile` (PH
 
 1. Use a new, empty MySQL database (for TiDB: `CREATE DATABASE moza_laravel;`). The old Express tables have the same names with different columns.
 2. In Render, create a new Blueprint from this repo, or a Docker web service with root directory `laravel`.
-3. Fill in the variables marked `sync: false`: `APP_KEY` (from `php artisan key:generate --show`), `APP_URL`, the `DB_*` values, `CLOUDINARY_URL`, `MOZA_ADMIN_EMAIL` and `MOZA_ADMIN_PASSWORD`.
+3. Fill in the variables marked `sync: false`: `APP_KEY` (from `php artisan key:generate --show`), `APP_URL`, the `DB_*` values, `MOZA_ADMIN_EMAIL` and `MOZA_ADMIN_PASSWORD`.
 
 Existing data in the old Express database (users, orders) is not migrated automatically: the schemas differ. Start with a fresh database, or ask for a one-off import script.
 

@@ -4,11 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\ProductImage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AdminTest extends TestCase
@@ -37,10 +37,8 @@ class AdminTest extends TestCase
         $this->actingAs($this->admin)->getJson('/api/admin/orders')->assertOk();
     }
 
-    public function test_admin_creates_product_with_local_image(): void
+    public function test_admin_creates_product_with_image_stored_in_database(): void
     {
-        Storage::fake('public');
-
         $response = $this->actingAs($this->admin)->post('/api/admin/products', [
             'name' => 'Rose Garden',
             'description' => 'Fresh roses.',
@@ -53,9 +51,42 @@ class AdminTest extends TestCase
         $product = Product::firstWhere('slug', 'rose-garden');
         $this->assertSame('18.50', $product->price);
         $this->assertSame(12, $product->stock);
-        $this->assertStringStartsWith('/storage/products/', $product->image);
-        Storage::disk('public')->assertExists(str_replace('/storage/', '', $product->image));
+        $this->assertStringStartsWith('/media/products/', $product->image);
         $response->assertJsonPath('product.url', route('products.show', $product));
+
+        // Served back as a resized WebP that browsers may cache.
+        $image = $this->get($product->image)
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/webp')
+            ->assertHeader('Cache-Control', 'immutable, max-age=31536000, public');
+        $image->assertCookieMissing(config('session.cookie'));
+        $this->assertSame([600, 600], array_slice(getimagesizefromstring($image->getContent()), 0, 2));
+    }
+
+    public function test_large_images_are_scaled_down_and_old_image_removed_on_replace(): void
+    {
+        $this->actingAs($this->admin)->post('/api/admin/products', [
+            'name' => 'Big Photo', 'description' => 'x', 'price' => 10, 'stock_quantity' => 1, 'burn_time' => '1h',
+            'image' => UploadedFile::fake()->image('big.jpg', 3000, 2000),
+        ], ['Accept' => 'application/json'])->assertCreated();
+
+        $product = Product::firstWhere('name', 'Big Photo');
+        $first = $product->image;
+        $size = getimagesizefromstring($this->get($first)->getContent());
+        $this->assertSame([1200, 800], [$size[0], $size[1]]);
+
+        $this->actingAs($this->admin)->post("/api/admin/products/{$product->id}", [
+            '_method' => 'PUT', 'name' => 'Big Photo', 'description' => 'x', 'price' => 10,
+            'stock_quantity' => 1, 'burn_time' => '1h',
+            'image' => UploadedFile::fake()->image('new.png', 100, 100),
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        $this->get($first)->assertNotFound();
+        $this->get($product->refresh()->image)->assertOk();
+        $this->assertSame(1, ProductImage::count());
+
+        $this->actingAs($this->admin)->deleteJson("/api/admin/products/{$product->id}")->assertOk();
+        $this->assertSame(0, ProductImage::count());
     }
 
     public function test_create_requires_a_valid_image_and_fields(): void
