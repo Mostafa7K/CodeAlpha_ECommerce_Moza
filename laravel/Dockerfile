@@ -13,7 +13,7 @@ FROM php:8.3-apache
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libzip-dev libpng-dev libjpeg62-turbo-dev libwebp-dev ca-certificates \
     && docker-php-ext-configure gd --with-jpeg --with-webp \
-    && docker-php-ext-install pdo_mysql zip gd opcache \
+    && docker-php-ext-install pdo_mysql zip gd exif opcache \
     && a2enmod rewrite headers \
     && rm -rf /var/lib/apt/lists/*
 
