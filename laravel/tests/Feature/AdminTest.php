@@ -63,6 +63,20 @@ class AdminTest extends TestCase
         $this->assertSame([600, 600], array_slice(getimagesizefromstring($image->getContent()), 0, 2));
     }
 
+    public function test_edit_fails_when_an_attached_image_never_arrived(): void
+    {
+        $product = Product::factory()->create(['image' => '/assets/x.svg']);
+
+        $this->actingAs($this->admin)->post("/api/admin/products/{$product->id}", [
+            '_method' => 'PUT', 'name' => 'Same', 'description' => 'x', 'price' => 10,
+            'stock_quantity' => 1, 'burn_time' => '1h', 'image_attached' => '1',
+        ], ['Accept' => 'application/json'])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'The image did not arrive. Please try a smaller photo.');
+
+        $this->assertSame('/assets/x.svg', $product->refresh()->image);
+    }
+
     public function test_large_images_are_scaled_down_and_old_image_removed_on_replace(): void
     {
         $this->actingAs($this->admin)->post('/api/admin/products', [
